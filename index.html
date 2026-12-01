@@ -1,6 +1,101 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Bolsa Global</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5edf8;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}header,main{max-width:1100px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:26px;margin:0}h2{font-size:19px}small,p{color:#a7b6cc;line-height:1.5}nav{display:flex;gap:7px;overflow:auto;padding:8px 18px;position:sticky;top:0;background:#0b1220;z-index:5}button,input,select{font:inherit;border:1px solid #34445c;border-radius:10px;padding:12px;background:#17253a;color:#fff}button{cursor:pointer}button.active,.primary{background:#087e83;border-color:#087e83}section{display:none}section.active{display:block}.panel{background:#121e30;border:1px solid #27364d;border-radius:16px;padding:14px;margin-bottom:15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tools input{flex:1;min-width:120px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #34445c}td button{padding:7px}a{color:#75d9e2}iframe{max-width:100%}.scroll{overflow:auto}.up{color:#5ee3a5}.down{color:#ff9292}footer{padding:20px;color:#a7b6cc}input{max-width:100%}#chart{height:540px}@media(max-width:600px){#chart{height:460px}header,main{padding:12px}nav button{white-space:nowrap}td,th{font-size:13px}} </style></head><body><header><div><h1>Bolsa Global</h1><small>España · Estados Unidos</small></div><small id="clock"></small></header><nav id="nav"><button data-tab="market" class="active">Mercados</button><button data-tab="scan">Explorar</button><button data-tab="charts">Gráficos</button><button data-tab="favorites">Favoritos</button><button data-tab="portfolio">Cartera</button></nav><main><section id="market" class="active"><div class="panel"><h2>Principales índices</h2><div id="ticker"></div><p>Cotizaciones del proveedor; pueden estar retrasadas. No equivalen necesariamente al cierre oficial.</p></div><div class="grid"><div class="panel"><h2>Estados Unidos</h2><div id="us"></div></div><div class="panel"><h2>España</h2><div id="es"></div></div></div><div class="panel"><h2>Mapa de mercado estadounidense</h2><div id="heat"></div></div></section><section id="scan"><div class="panel"><h2>Buscador de mercados</h2><div class="tools"><button onclick="scan('america')">🇺🇸 Estados Unidos</button><button onclick="scan('spain')">🇪🇸 España</button></div><div id="scanner"></div><p>Utiliza los filtros y búsqueda del explorador. La cobertura depende de TradingView, incluidos los valores de mercados secundarios que tenga disponibles.</p></div></section><section id="charts"><div class="panel"><h2>Gráfico interactivo</h2><div class="tools"><input id="symbol" placeholder="NASDAQ:NVDA o BME:BBVA" value="NASDAQ:NVDA"><button class="primary" onclick="openChart(document.getElementById('symbol').value)">Ver gráfico</button><button onclick="addFavorite()">☆ Guardar</button></div><p>También puedes buscar por nombre dentro del gráfico. Para guardar un favorito, introduce su símbolo completo arriba.</p><div id="chart"></div><div id="quote"></div></div></section><section id="favorites"><div class="panel"><h2>Mis favoritos</h2><div class="tools"><input id="favInput" placeholder="BME:SAN"><button onclick="addFavorite(document.getElementById('favInput').value)">Añadir</button></div><div id="favList"></div><div id="favQuotes"></div></div></section><section id="portfolio"><div class="panel"><h2>Mi cartera personal</h2>
 <p>Registra operaciones ya ejecutadas. El resultado se calcula frente al precio de entrada.</p>
-<p>Introduce el último precio de mercado para calcular la ganancia o pérdida en importe y porcentaje.</p><form id="position"><div class="tools"><input id="ps" required placeholder="NASDAQ:NVDA"><input id="qty" required type="number" min="0.000001" step="any" placeholder="Acciones"><input id="cost" required type="number" min="0.000001" step="any" placeholder="Precio de entrada" aria-label="Precio de entrada"><label>Dirección <select id="side"><option value="long">Compra (largo)</option><option value="short">Venta en corto</option></select></label><label>Tipo de orden <select id="order"><option value="market">Mercado</option><option value="limit">Limitada</option></select></label><select id="currency" aria-label="Moneda"><option>USD</option><option>EUR</option></select><button class="primary">Añadir posición</button></div></form><div class="scroll"><table><caption>Posiciones abiertas</caption><thead><tr><th>Valor</th><th>Operación</th><th>Orden</th><th>Acciones</th><th>Entrada</th><th>Último precio</th><th>Ganancia/pérdida</th><th>Variación</th><th></th></tr></thead><tbody id="positions"></tbody></table></div><div id="totals"></div><div class="tools"><button onclick="backup()">Exportar copia</button><label>Importar copia <input type="file" accept="application/json" onchange="restore(event)"></label></div><div id="portfolioQuotes"></div><p>Sin comisiones, dividendos ni impuestos. No se mezclan monedas. Los datos se guardan en este navegador si permite almacenamiento local.</p></div></section><footer>Datos y gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. Servicio externo gratuito sujeto a cobertura y retrasos. Si un widget no carga, abre esta web en Safari desde un alojamiento HTTPS. No es una plataforma de contratación.</footer></main><script>const $=id=>document.getElementById(id);let storageOK=true;function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){storageOK=false;return d}}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('No se pudo guardar en el navegador. Exporta una copia.')}}let fav=load('bg_fav',['NASDAQ:NVDA','NASDAQ:AMD','NYSE:ORCL','BME:BBVA','BME:SAN','BME:ITX']),pos=load('bg_pos',[]);const valid=s=>/^[A-Z0-9_.-]+:[A-Z0-9_.!/-]+$/.test(s);const norm=s=>s.trim().toUpperCase();const money=(n,c)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:c}).format(n);function widget(id,type,config,height){let el=$(id);el.replaceChildren();let wrap=document.createElement('div');wrap.className='tradingview-widget-container';if(height)wrap.style.height=height+'px';let inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.height='100%';wrap.append(inner);let sc=document.createElement('script');sc.type='text/javascript';sc.src='https://s3.tradingview.com/external-embedding/embed-widget-'+type+'.js';sc.async=true;sc.textContent=JSON.stringify({...config,locale:'es',colorTheme:'dark'});wrap.append(sc);el.append(wrap)}const idx=[['NASDAQ:IXIC','Nasdaq Composite'],['SP:SPX','S&P 500'],['DJ:DJI','Dow Jones'],['TVC:RUT','Russell 2000'],['TVC:IBEX35','IBEX 35']];function quotes(id,groups,h=400){widget(id,'market-quotes',{width:'100%',height:h,symbolsGroups:groups.map(g=>({name:g[0],symbols:g[1].map(s=>({name:s[0],displayName:s[1]}))})),showSymbolLogo:true,isTransparent:true},h)}function scan(m){widget('scanner','screener',{width:'100%',height:620,defaultColumn:'overview',defaultScreen:'most_capitalized',market:m,showToolbar:true,isTransparent:true},620)}function openChart(s){s=norm(s);if(!valid(s)){alert('Introduce un símbolo como BME:BBVA');return}$('symbol').value=s;show('charts',false);widget('chart','advanced-chart',{autosize:true,symbol:s,interval:'D',timezone:'Europe/Madrid',theme:'dark',style:'1',allow_symbol_change:true,hide_side_toolbar:false,calendar:false,support_host:'https://www.tradingview.com'},innerWidth<600?460:540);widget('quote','symbol-info',{symbol:s,width:'100%',isTransparent:true})}function show(t,initializeChart=true){document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===t));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));if(t==='scan'&&!$('scanner').children.length)scan('america');if(t==='charts'&&initializeChart&&!$('chart').children.length)openChart($('symbol').value);if(t==='favorites')renderFav();if(t==='portfolio')renderPos()}document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));function addFavorite(s=$('symbol').value){s=norm(s);if(!valid(s))return alert('Usa el formato MERCADO:SÍMBOLO');if(!fav.includes(s)){fav.push(s);save('bg_fav',fav)}renderFav();alert('Favorito guardado en la lista')}function btn(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}function renderFav(){$('favList').replaceChildren();fav.forEach(s=>{let r=document.createElement('div');r.className='tools';r.append(btn(s,()=>openChart(s)),btn('Eliminar',()=>{fav=fav.filter(x=>x!==s);save('bg_fav',fav);renderFav()}));$('favList').append(r)});if(fav.length)quotes('favQuotes',[['Favoritos',fav.map(s=>[s,s])]],Math.min(650,120+fav.length*48));else $('favQuotes').replaceChildren()}const formatPercent = new Intl.NumberFormat('es-ES', {style:'percent', maximumFractionDigits:2, signDisplay:'exceptZero'});
+<p>Registra el precio de entrada de la operación. Con la conexión activa, el último precio disponible se actualiza con cotizaciones diferidas.</p>
+<div class="tools"><button type="button" id="enableQuotes">Conectar cotizaciones</button><button type="button" id="disableQuotes" hidden>Desconectar</button></div>
+<p id="feedStatus" role="status">Cotizaciones desconectadas. Puedes introducir un precio a mano.</p><form id="position"><div class="tools"><input id="ps" required placeholder="NASDAQ:NVDA"><input id="qty" required type="number" min="0.000001" step="any" placeholder="Acciones"><input id="cost" required type="number" min="0.000001" step="any" placeholder="Precio de entrada" aria-label="Precio de entrada"><label>Dirección <select id="side"><option value="long">Compra (largo)</option><option value="short">Venta en corto</option></select></label><label>Tipo de orden <select id="order"><option value="market">Mercado</option><option value="limit">Limitada</option></select></label><select id="currency" aria-label="Moneda"><option>USD</option><option>EUR</option></select><button class="primary">Añadir posición</button></div></form><div class="scroll"><table><caption>Posiciones abiertas</caption><thead><tr><th>Valor</th><th>Operación</th><th>Orden</th><th>Acciones</th><th>Entrada</th><th>Último precio</th><th>Ganancia/pérdida</th><th>Variación</th><th></th></tr></thead><tbody id="positions"></tbody></table></div><div id="totals"></div><div class="tools"><button onclick="backup()">Exportar copia</button><label>Importar copia <input type="file" accept="application/json" onchange="restore(event)"></label></div><div id="portfolioQuotes"></div><p>Sin comisiones, dividendos ni impuestos. No se mezclan monedas. Los datos se guardan en este navegador si permite almacenamiento local.</p></div></section><footer>Datos y gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. Servicio externo gratuito sujeto a cobertura y retrasos. Si un widget no carga, abre esta web en Safari desde un alojamiento HTTPS. No es una plataforma de contratación.</footer></main><script>const $=id=>document.getElementById(id);let storageOK=true;function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){storageOK=false;return d}}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('No se pudo guardar en el navegador. Exporta una copia.')}}let fav=load('bg_fav',['NASDAQ:NVDA','NASDAQ:AMD','NYSE:ORCL','BME:BBVA','BME:SAN','BME:ITX']),pos=load('bg_pos',[]);const valid=s=>/^[A-Z0-9_.-]+:[A-Z0-9_.!/-]+$/.test(s);const norm=s=>s.trim().toUpperCase();const money=(n,c)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:c}).format(n);function widget(id,type,config,height){let el=$(id);el.replaceChildren();let wrap=document.createElement('div');wrap.className='tradingview-widget-container';if(height)wrap.style.height=height+'px';let inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.height='100%';wrap.append(inner);let sc=document.createElement('script');sc.type='text/javascript';sc.src='https://s3.tradingview.com/external-embedding/embed-widget-'+type+'.js';sc.async=true;sc.textContent=JSON.stringify({...config,locale:'es',colorTheme:'dark'});wrap.append(sc);el.append(wrap)}const idx=[['NASDAQ:IXIC','Nasdaq Composite'],['SP:SPX','S&P 500'],['DJ:DJI','Dow Jones'],['TVC:RUT','Russell 2000'],['TVC:IBEX35','IBEX 35']];function quotes(id,groups,h=400){widget(id,'market-quotes',{width:'100%',height:h,symbolsGroups:groups.map(g=>({name:g[0],symbols:g[1].map(s=>({name:s[0],displayName:s[1]}))})),showSymbolLogo:true,isTransparent:true},h)}function scan(m){widget('scanner','screener',{width:'100%',height:620,defaultColumn:'overview',defaultScreen:'most_capitalized',market:m,showToolbar:true,isTransparent:true},620)}function openChart(s){s=norm(s);if(!valid(s)){alert('Introduce un símbolo como BME:BBVA');return}$('symbol').value=s;show('charts',false);widget('chart','advanced-chart',{autosize:true,symbol:s,interval:'D',timezone:'Europe/Madrid',theme:'dark',style:'1',allow_symbol_change:true,hide_side_toolbar:false,calendar:false,support_host:'https://www.tradingview.com'},innerWidth<600?460:540);widget('quote','symbol-info',{symbol:s,width:'100%',isTransparent:true})}function show(t,initializeChart=true){document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===t));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));if(t==='scan'&&!$('scanner').children.length)scan('america');if(t==='charts'&&initializeChart&&!$('chart').children.length)openChart($('symbol').value);if(t==='favorites')renderFav();if(t==='portfolio'){renderPos();refreshMarketPrices()}}document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));function addFavorite(s=$('symbol').value){s=norm(s);if(!valid(s))return alert('Usa el formato MERCADO:SÍMBOLO');if(!fav.includes(s)){fav.push(s);save('bg_fav',fav)}renderFav();alert('Favorito guardado en la lista')}function btn(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}function renderFav(){$('favList').replaceChildren();fav.forEach(s=>{let r=document.createElement('div');r.className='tools';r.append(btn(s,()=>openChart(s)),btn('Eliminar',()=>{fav=fav.filter(x=>x!==s);save('bg_fav',fav);renderFav()}));$('favList').append(r)});if(fav.length)quotes('favQuotes',[['Favoritos',fav.map(s=>[s,s])]],Math.min(650,120+fav.length*48));else $('favQuotes').replaceChildren()}const formatPercent = new Intl.NumberFormat('es-ES', {style:'percent', maximumFractionDigits:2, signDisplay:'exceptZero'});
+const feedOrigin = 'https://bolsa-global-cotizaciones.robertocaravantes.workers.dev';
+const marketPrices = new Map();
+const marketTime = new Intl.DateTimeFormat('es-ES', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Madrid'});
+const marketCodes = {BME:'MC', NASDAQ:'US', NYSE:'US', AMEX:'US', NYSEARCA:'US'};
+let marketWindow;
+let feedReady = false;
+let activeQuoteRequest;
+let startupTimer;
+let quoteSequence = 0;
+
+function marketSymbol(position) {
+  const [exchange, ticker] = position.s.split(':');
+  const code = marketCodes[exchange];
+  if (!code || position.cur !== (code === 'MC' ? 'EUR' : 'USD') ||
+      !/^[A-Z0-9][A-Z0-9._-]{0,15}$/.test(ticker)) return null;
+  return ticker + '.' + code;
+}
+
+$('enableQuotes').onclick = () => {
+  feedReady = false;
+  activeQuoteRequest = undefined;
+  clearTimeout(startupTimer);
+  marketWindow = window.open(feedOrigin, 'bolsa-global-cotizaciones', 'popup,width=560,height=500');
+  $('feedStatus').textContent = marketWindow ? 'Inicia sesión en la ventana de cotizaciones y mantenla abierta.' : 'El navegador bloqueó la ventana de cotizaciones. Permite ventanas emergentes para Bolsa Global.';
+  if (marketWindow) {
+    $('disableQuotes').hidden = false;
+    startupTimer = setTimeout(() => {
+      if (!feedReady) $('feedStatus').textContent = 'Si ya iniciaste sesión en la otra ventana, vuelve a pulsar Conectar cotizaciones.';
+    }, 12000);
+  }
+};
+$('disableQuotes').onclick = () => {
+  feedReady = false;
+  activeQuoteRequest = undefined;
+  clearTimeout(startupTimer);
+  marketWindow?.close();
+  marketWindow = undefined;
+  marketPrices.clear();
+  $('disableQuotes').hidden = true;
+  $('feedStatus').textContent = 'Cotizaciones desconectadas. Puedes introducir un precio a mano.';
+  renderPos(false);
+};
+
+function refreshMarketPrices() {
+  if (!feedReady || document.hidden || !$('portfolio').classList.contains('active') || activeQuoteRequest) return;
+  if (marketWindow?.closed) {
+    feedReady = false;
+    $('feedStatus').textContent = 'La ventana de cotizaciones está cerrada. Vuelve a conectar para actualizar los precios.';
+    return;
+  }
+  const supported = [...new Set(pos.map(marketSymbol).filter(Boolean))];
+  const symbols = supported.slice(0, 12);
+  if (!symbols.length) {
+    $('feedStatus').textContent = 'Conexión abierta. Añade una acción compatible de EE. UU. en dólares o de Madrid en euros.';
+    return;
+  }
+  const id = ++quoteSequence;
+  activeQuoteRequest = {id, symbols, supported:supported.length};
+  $('feedStatus').textContent = 'Consultando cotizaciones…';
+  marketWindow.postMessage({type:'bolsa-quotes', id, symbols}, feedOrigin);
+  setTimeout(() => {
+    if (activeQuoteRequest?.id !== id) return;
+    activeQuoteRequest = undefined;
+    $('feedStatus').textContent = 'La consulta ha tardado demasiado. La cartera conserva el último precio disponible.';
+  }, 20000);
+}
+
+window.addEventListener('message', event => {
+  if (event.origin !== feedOrigin || !marketWindow || event.source !== marketWindow) return;
+  if (event.data?.type === 'bolsa-quotes-ready') {
+    feedReady = true;
+    clearTimeout(startupTimer);
+    refreshMarketPrices();
+    return;
+  }
+  if (event.data?.type !== 'bolsa-quotes-result' || !activeQuoteRequest || event.data.id !== activeQuoteRequest.id) return;
+  const request = activeQuoteRequest;
+  activeQuoteRequest = undefined;
+  const quotes = Array.isArray(event.data.quotes) ? event.data.quotes : [];
+  let received = 0;
+  for (const quote of quotes) {
+    if (!request.symbols.includes(quote?.symbol) || !Number.isFinite(quote.price) || quote.price <= 0 ||
+        !Number.isInteger(quote.timestamp) || quote.timestamp <= 0 || quote.timestamp > 8640000000000) continue;
+    marketPrices.set(quote.symbol, quote);
+    received++;
+  }
+  const summary = received + ' de ' + request.supported + ' cotizaciones recibidas.';
+  $('feedStatus').textContent = event.data.error || (event.data.demo ? 'Modo de prueba (Apple y Microsoft). ' : 'Cotizaciones diferidas. ') + summary;
+  if (!$('positions').contains(document.activeElement)) renderPos(false);
+});
+setInterval(refreshMarketPrices, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', refreshMarketPrices);
+
 $('position').onsubmit = event => {
   event.preventDefault();
   const s = norm($('ps').value);
@@ -13,6 +108,7 @@ $('position').onsubmit = event => {
   save('bg_pos', pos);
   event.target.reset();
   renderPos();
+  refreshMarketPrices();
 };
 
 function renderPos(refreshWidget = true) {
@@ -27,7 +123,8 @@ function renderPos(refreshWidget = true) {
   pos.forEach((p, index) => {
     const row = table.insertRow();
     const isShort = p.side === 'short';
-    const lastPrice = p.last ?? null;
+    const marketQuote = marketPrices.get(marketSymbol(p));
+    const lastPrice = marketQuote?.price ?? p.last ?? null;
     const basis = p.c * p.q;
     const gain = lastPrice === null ? null : (lastPrice - p.c) * p.q * (isShort ? -1 : 1);
     row.insertCell().append(btn(p.s, () => openChart(p.s)));
@@ -50,7 +147,8 @@ function renderPos(refreshWidget = true) {
       save('bg_pos', pos);
       renderPos(false);
     };
-    priceCell.append(input);
+    if (marketQuote) priceCell.textContent = money(marketQuote.price, p.cur) + ' · ' + marketTime.format(marketQuote.timestamp * 1000);
+    else priceCell.append(input);
     const amount = row.insertCell();
     const percentage = row.insertCell();
     amount.textContent = gain === null ? '—' : money(gain, p.cur);
